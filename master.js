@@ -51,25 +51,22 @@
     addCopy('question-'+i,'Вопрос '+(i+1),node.querySelector('summary'));
     addCopy('answer-'+i,'Ответ '+(i+1),node.querySelector('p'));
   });
-  CAT.forEach((item, index) => {
-    const card = document.querySelectorAll('#cat .card')[index];
-    const section = 'Каталог · ' + item.t;
-    for (const [prop,label] of [['t','Название'],['s','Подпись на карточке'],['p','Цена'],['d','Подробное описание'],['l','Условия, по одному на строку']]) {
-      const original = prop === 'l' ? item.l.join('\n') : item[prop];
-      const key = prop === 'p' ? 'price.' + item.id : 'copy.product-' + item.id + '-' + prop;
-      fields.push({key, section, label, original, render(value) {
-        item[prop] = prop === 'l' ? value.split('\n').filter(Boolean) : value;
-        if (prop === 't') {
-          card.querySelector('h3').textContent = value;
-          card.querySelector('img').alt = value;
-          what.options[index+1].textContent = value;
-        }
-        if (prop === 'p') card.querySelector('.card__p').textContent = value;
-        if (prop === 's') card.querySelector('p').textContent = value;
-        if (cur === item) renderProduct(item);
-      }});
+  section = 'Контакты';
+  const phoneLinks = [...document.querySelectorAll('a[href^="tel:"]')];
+  fields.push({key:'copy.phone',section,label:'Номер телефона',original:phoneLinks[0].textContent.trim(),render(value){
+    const digits = value.replace(/[^+0-9]/g,'');
+    for (const link of phoneLinks) {
+      link.href = 'tel:'+digits;
+      const text = link.querySelector('span') || [...link.childNodes].find(n=>n.nodeType===3);
+      if (text) text.textContent = value;
     }
-  });
+  }});
+  for (const [key,label,host] of [['telegram','Telegram','t.me'],['vk-chat','Сообщения ВКонтакте','vk.me'],['vk-group','Группа ВКонтакте','vk.ru']]) {
+    const links = [...document.querySelectorAll('a[href^="https://'+host+'/"]')];
+    fields.push({key:'copy.'+key,section,label,original:links[0].href,render(value) {
+      try {const url=new URL(value);if(url.protocol==='https:') links.forEach(a=>a.href=url.href);}catch{}
+    }});
+  }
   const modal = document.querySelector('#master');
   const login = document.querySelector('#master-login');
   const editor = document.querySelector('#master-edit');
@@ -77,24 +74,30 @@
   const grid = document.querySelector('#master-fields');
   const cacheKey = 'jem-bylochka-public-v1';
   let token = '', revision = -1, values = {}, busy = false;
+  let content = {}, contentEditor;
   function apply(state) {
     if (!Number.isInteger(state?.revision) || state.revision < revision || !state.values) return;
     revision = state.revision;
     values = state.values;
+    content = state.content || {};
+    const model = resolveContent(content,values);
     fields.forEach(f => f.render(values[f.key] ?? f.original));
+    displayContent(model);
+    if (!Object.hasOwn(values,'copy.count')) document.querySelector('.chips li:nth-child(2) b').textContent = FIL.length;
     try {localStorage.setItem(cacheKey, JSON.stringify(state));} catch {}
   }
   try {apply(JSON.parse(localStorage.getItem(cacheKey)));} catch {}
   fetch('site-content.json?v='+Math.floor(Date.now()/60000),{cache:'no-store'}).then(r => r.json()).then(apply).catch(()=>{});
   function showEditor() {
     grid.replaceChildren();
+    contentEditor = createContentEditor(grid,resolveContent(content,values),text=>{status.textContent=text;});
     const groups = new Map();
     for (const f of fields) {
       if (!groups.has(f.section)) {
         const details = document.createElement('details');
         const summary = document.createElement('summary');
         summary.textContent = f.section;
-        details.open = groups.size === 0;
+        details.open = false;
         details.append(summary);
         grid.append(details);
         groups.set(f.section,details);
@@ -107,13 +110,13 @@
       label.append(input); groups.get(f.section).append(label);
     }
     login.hidden = true; editor.hidden = false;
-    document.querySelector('#master-title').textContent = 'Тексты и цены';
+    document.querySelector('#master-title').textContent = 'Управление сайтом';
   }
   function showLogin() {
     token = ''; editor.hidden = true; login.hidden = false;
     document.querySelector('#master-title').textContent = 'Вход для мастера';
   }
-  const errors = {github_access:'Сохранение в GitHub временно недоступно.',password:'Проверьте пароль.',locked:'Попробуйте через 15 минут.',session:'Войдите ещё раз.',size:'Сократите текст.',conflict:'Сайт уже изменился. Откройте редактор заново.',busy:'Попробуйте ещё раз.'};
+  const errors = {github_access:'Сохранение в GitHub временно недоступно.',password:'Проверьте пароль.',locked:'Попробуйте через 15 минут.',session:'Войдите ещё раз.',image:'Проверьте размер и формат фотографии.',size:'Слишком много данных для одного сохранения.',conflict:'Сайт уже изменился. Откройте редактор заново.',busy:'Попробуйте ещё раз.'};
   async function submit(event) {
     event.preventDefault();
     if (busy) return;
@@ -123,26 +126,42 @@
       const value = editor.elements.namedItem(f.key).value.trim();
       if (value === f.original) delete changes[f.key]; else changes[f.key] = value;
     });
-    const data = signingIn ? {action:'login',password:login.querySelector('input').value} : {action:'save',revision:editor.dataset.revision*1,token,values:changes};
+    let media;
+    if (!signingIn) {
+      const phone = changes['copy.phone'];
+      if (phone !== undefined && !/^\+?[0-9]{10,15}$/.test(phone.replace(/[ ()-]/g,''))) {status.textContent='Проверьте номер телефона в контактах.';return;}
+      try {media = contentEditor.payload();} catch (error) {status.textContent=error.message;return;}
+      for (const key of Object.keys(changes)) {
+        if (key.startsWith('price.') || key.startsWith('copy.product-')) delete changes[key];
+      }
+      for (const key of ['telegram','vk-chat','vk-group']) {
+        const value = changes['copy.'+key];
+        if (value !== undefined && !/^https:\/\/[^\s/]+\/.+/.test(value)) {status.textContent='Укажите полную ссылку контакта с https://';return;}
+      }
+    }
+    const data = signingIn ? {action:'login',password:login.querySelector('input').value} : {action:'save',revision:editor.dataset.revision*1,token,values:changes,...media};
     busy = true;
-    const button = event.target.querySelector('button');
-    button.disabled = true;
+    const button = event.target.querySelector('button.btn--jam');
+    button.disabled = true; editor.inert = true;
     status.textContent = signingIn ? 'Проверяю пароль…' : 'Сохраняю…';
     try {
-      const result = await fetch(endpoint,{method:'POST',body:JSON.stringify(data),signal:AbortSignal.timeout(30000)}).then(r=>r.json());
+      const result = await fetch(endpoint,{method:'POST',body:JSON.stringify(data),signal:AbortSignal.timeout(150000)}).then(r=>r.json());
       if (result.error) {
         if (result.error === 'session' || result.error === 'conflict') showLogin();
         throw new Error(errors[result.error] || 'Не удалось сохранить.');
       }
+      if (!signingIn && !result.state?.content) throw new Error('Сервер не подтвердил сохранение фотографий.');
       apply(result.state);
+      if (!signingIn) contentEditor.saved();
       editor.dataset.revision = result.state.revision;
       if (signingIn) { token = result.token; login.reset(); showEditor(); }
       status.textContent = signingIn ? '' : 'Сохранено. Сайт обновится после публикации GitHub Pages.';
     } catch (e) {status.textContent = Object.values(errors).includes(e.message) ? e.message : 'Не удалось связаться с сайтом. Попробуйте ещё раз.';}
-    finally {busy = false; button.disabled = false;}
+    finally {busy = false; button.disabled = false; editor.inert = false;}
   }
   login.addEventListener('submit',submit);
   editor.addEventListener('submit',submit);
   document.querySelector('#master-open').onclick = () => {if (!busy) {showLogin(); status.textContent=''; modal.showModal();}};
-  modal.querySelector('.master-close').onclick = () => modal.close();
+  modal.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
+  modal.querySelector('.master-close').onclick = () => {if(!busy)modal.close();};
 })();

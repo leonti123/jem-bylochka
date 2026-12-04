@@ -15,7 +15,16 @@ const CAT = [
   {id:"ptichka", t:"Птичье молоко", s:"Коробочки с суфле, моно и ассорти.", p:"от 750 ₽", ph:["c-ptichka","d-pti2"], d:"Универсальный подарок себе, коллегам или на корпоратив. Вкусы: классическая сливочная птичка, фундук с шоколадом, фисташка, крем-брюле.", l:["Коробочка с одним вкусом или ассорти","Отличный комплимент к празднику","Можно заказать несколько коробочек"]},
   {id:"box", t:"Сладкие боксы", s:"Подарочные коробки с американским печеньем кукис.", p:"от 1 000 ₽", ph:["c-box","d-box2","d-box3"], d:"Подарочные коробки с американским печеньем кукис: с ягодами, орехами, шоколадом, карамелью или сыром.", l:["Можно дополнить домашней сливочной или апельсиновой карамелью"]},
 ];
-$("#cat").innerHTML = CAT.map((c, i) => `<button class="card" type="button" data-i="${i}"><img src="img/${c.ph[0]}.jpg" alt="${c.t}" loading="lazy" width="700" height="740"><span class="card__b"><h3>${c.t}</h3><p>${c.s}</p><span class="card__p">${c.p}</span></span></button>`).join("");
+const escapeText = text => String(text ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const previews = new Map();
+function photoUrl(id, folder = "") {
+  if (!id || !/^(?:u\/)?[\w-]+$/.test(id)) return "";
+  return previews.get(id) || "img/" + (id.startsWith("u/") ? "" : folder) + id + ".jpg";
+}
+function renderCatalog() {
+  $("#cat").innerHTML = CAT.map((c,i) => `<button class="card" type="button" data-i="${i}">${c.ph[0] ? `<img src="${photoUrl(c.ph[0])}" alt="${escapeText(c.t)}" loading="lazy" width="700" height="740">` : ""}<span class="card__b"><h3>${escapeText(c.t)}</h3><p>${escapeText(c.s)}</p><span class="card__p">${escapeText(c.p)}</span></span></button>`).join("");
+}
+renderCatalog();
 const dlg = $("#dlg"); let cur = null;
 $("#cat").addEventListener("click", e => {
   const b = e.target.closest(".card"); if (!b) return; cur = CAT[+b.dataset.i];
@@ -25,7 +34,7 @@ $("#cat").addEventListener("click", e => {
 function renderProduct(product) {
   $("#dlgPh").replaceChildren(...product.ph.map(photo => {
     const image = document.createElement("img");
-    image.src = "img/" + photo + ".jpg";
+    image.src = photoUrl(photo);
     image.alt = product.t;
     return image;
   }));
@@ -43,18 +52,19 @@ $$("dialog").forEach(d => { d.querySelector(".dlg__x").addEventListener("click",
 
 /* ---------- table calculator ---------- */
 const st = {ad: 8, ch: 4};
+const weightRules = {minimum:2, adult:180, child:115, sweetAdult:150, sweetChild:90};
 const board = $("#board"), cake = $("#cake");
 const fmtKg = x => String(x).replace(".", ",");
 let shown = {ad: 0, ch: 0};
 function calc() {
   const sweet = $("#t-sweet").checked, wed = $("#t-wed").checked, sum = $("#t-sum").checked;
-  let kg = st.ad * (sweet ? .15 : .18) + st.ch * (sweet ? .09 : .115);
+  let kg = (st.ad * (sweet ? weightRules.sweetAdult : weightRules.adult) + st.ch * (sweet ? weightRules.sweetChild : weightRules.child)) / 1000;
   if (wed) kg *= 1.15; if (sum) kg *= .9;
   kg = Math.ceil(kg * 2) / 2;
   let fmt, note = "";
   if (kg <= 0) { fmt = "Добавьте гостей за столом"; }
   else {
-    kg = Math.max(kg, 2);
+    kg = Math.max(kg, weightRules.minimum);
     const cm = Math.round(Math.sqrt(kg) * 12.5 / 2) * 2;
     if (kg === 2) fmt = "Одноярусный торт, 16–18 см в диаметре";
     else if (kg <= 4.5) fmt = `Одноярусный торт, около ${cm} см в диаметре`;
@@ -114,17 +124,25 @@ const FIL = [
   ["Наполеон", null, [], "classic"],
   ["Милка", "nach_457240446", ["ультрашоколадный бисквит","сливочный крем-мусс с белым шоколадом","ганаш на молочном шоколаде"], "choc kids", "нравится всем без исключения"],
 ];
-const cuts = FIL.filter(f => f[1]);
-$("#fmenu").innerHTML = FIL.map(([t, ph, layers, c, tag]) => {
+function renderFillings() {
+$("#fmenu").innerHTML = FIL.map(([rawTitle, ph, layers, c, rawTag], index) => {
+  const t = escapeText(rawTitle), tag = escapeText(rawTag);
   const title = `<h3>${t}</h3>`;
-  const heading = ph ? `<button type="button" data-cut="${ph}" aria-label="${t}: фото в разрезе">${title}<span class="mi__cut">в разрезе</span></button>` : title;
-  const details = layers.length ? `<ul>${layers.map(x => `<li>${x}</li>`).join("")}</ul>` : "";
-  return `<div class="mi" data-c="${c}">${heading}${tag ? `<span class="mi__tag">${tag}</span>` : ""}${details}</div>`;
-}).join("");
+  const heading = ph ? `<button type="button" data-cut="${index}" aria-label="${t}: фото в разрезе">${title}<span class="mi__cut">в разрезе</span></button>` : title;
+  const details = layers.length ? `<ul>${layers.map(x => `<li>${escapeText(x)}</li>`).join("")}</ul>` : "";
+  return `<div class="mi" data-c="${escapeText(c)}">${heading}${tag ? `<span class="mi__tag">${tag}</span>` : ""}${details}</div>`;
+  }).join("");
+  const filter = $("#fillings .fil .on")?.dataset.f || "all";
+  $$(".mi").forEach(m => m.hidden = filter !== "all" && !m.dataset.c.split(" ").includes(filter));
+  const cut = filter === "all" && !$("#fmenu").dataset.open && FIL.length > 8;
+  $("#fmenu").classList.toggle("cut",cut);
+  $("#fmore").hidden = !cut;
+  $("#fmore").textContent = "Показать все начинки (" + FIL.length + ")";
+}
+renderFillings();
 $$("#fillings .fil button").forEach(b => b.addEventListener("click", () => {
   $$("#fillings .fil button").forEach(x => x.classList.toggle("on", x === b));
-  const f = b.dataset.f; $$(".mi").forEach(m => m.hidden = f !== "all" && !m.dataset.c.split(" ").includes(f));
-  const cut = f === "all" && !$("#fmenu").dataset.open; $("#fmenu").classList.toggle("cut", cut); $("#fmore").hidden = !cut;
+  renderFillings();
 }));
 $("#fmore").addEventListener("click", () => { $("#fmenu").dataset.open = 1; $("#fmenu").classList.toggle("cut", false); $("#fmore").hidden = true; });
 
@@ -133,7 +151,8 @@ const lb = $("#lb"), lbImg = $("#lbImg"); let LIST = [], li = 0;
 const lbShow = i => { li = (i + LIST.length) % LIST.length; const [src, cap] = LIST[li]; lbImg.src = src; lbImg.alt = cap; $("#lbCap").textContent = cap; };
 $("#fmenu").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
-  LIST = cuts.map(f => [`img/gl/${f[1]}.jpg`, "Начинка «" + f[0] + "»"]); lbShow(cuts.findIndex(f => f[1] === b.dataset.cut)); lb.showModal();
+  const cuts = FIL.filter(f => f[1]);
+  LIST = cuts.map(f => [photoUrl(f[1],"gl/"), "Начинка «" + f[0] + "»"]); lbShow(cuts.indexOf(FIL[Number(b.dataset.cut)])); lb.showModal();
 });
 $(".lb__prev").addEventListener("click", () => lbShow(li - 1));
 $(".lb__next").addEventListener("click", () => lbShow(li + 1));
@@ -146,7 +165,7 @@ $("#wtabs").innerHTML = TABS.map(([k, t]) => `<button type="button" data-k="${k}
 const capOf = () => TABS.find(t => t[0] === tab)[1] + " торты и десерты Ирады";
 function renderGal() {
   const items = GAL[tab];
-  $("#gal").innerHTML = items.slice(0, lim).map(([s, w, h], i) => `<button type="button" data-i="${i}"><img src="img/g/${s}.jpg" width="${w}" height="${h}" alt="${capOf()}" loading="lazy"></button>`).join("");
+  $("#gal").innerHTML = items.slice(0, lim).map(([s, w, h, caption], i) => `<button type="button" data-i="${i}"><img src="${photoUrl(s,"g/")}" width="${Number(w)}" height="${Number(h)}" alt="${escapeText(caption || capOf())}" loading="lazy"></button>`).join("");
   $("#more").hidden = items.length <= lim;
   $("#more").textContent = `Показать ещё ${Math.min(12, items.length - lim)}`;
 }
@@ -157,7 +176,7 @@ $("#wtabs").addEventListener("click", e => {
 $("#more").addEventListener("click", () => { lim += 12; renderGal(); });
 $("#gal").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
-  LIST = GAL[tab].map(([s]) => [`img/gl/${s}.jpg`, capOf()]); lbShow(+b.dataset.i); lb.showModal();
+  LIST = GAL[tab].map(([s,,,caption]) => [photoUrl(s,"gl/"), caption || capOf()]); lbShow(+b.dataset.i); lb.showModal();
 });
 renderGal();
 
@@ -168,8 +187,14 @@ nav.addEventListener("click", e => { if (e.target.tagName === "A") { nav.classLi
 
 /* ---------- form ---------- */
 const what = $("#what");
-what.innerHTML = ["Помогите выбрать", ...CAT.map(c => c.t)].map(x => `<option>${x}</option>`).join("");
-$("#filling").innerHTML = ["Помогите выбрать", ...FIL.map(f => f[0])].map(x => `<option>${x}</option>`).join("");
+function syncOrderOptions() {
+  for (const [select, names] of [[what,CAT.map(c=>c.t)],[$("#filling"),FIL.map(f=>f[0])]]) {
+    const chosen = select.value;
+    select.replaceChildren(...["Помогите выбрать",...names].map(name=>new Option(name,name)));
+    if (names.includes(chosen)) select.value = chosen;
+  }
+}
+syncOrderOptions();
 function setWhat(t) { what.value = t; }
 const LEAD_URL = "https://script.google.com/macros/s/AKfycby3_mdaCfx-Kv0MWD1RiwXnmTO47GtAS9zrH0WZsPcyeEGYHIRrXQjAU_EtMCfIypOW/exec";
 const form = $("#form"), sent = $("#sent"), failed = $("#failed"), sendBtn = form.querySelector('[type="submit"]');
