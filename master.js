@@ -21,7 +21,6 @@
   addCopy('intro','О кондитере на главной','.hero__lead');
   addCopy('experience','Стаж — год','.chips li:last-child b');
   addCopy('experience-caption','Стаж — подпись','.chips li:last-child span');
-  addCopy('photo-note','Подпись у фотографии','.hero__note');
   addCopy('hero-button','Кнопка заказа','.hero__btns a');
   addCopy('rating','Оценка','.chips strong');
   addCopy('count','Количество начинок','.chips li:nth-child(2) b');
