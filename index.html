@@ -250,7 +250,7 @@
   <div class="wrap foot__in">
     <div><p class="logo__t">Джем<i>&amp;</i>Булочка</p><p>Торты на заказ в Серпухове и Чехове. Кондитер Ирада.</p></div>
     <div><a href="tel:+79154286494">+7 915 428-64-94</a><br><a href="https://vk.ru/jem_bylochka_tort" target="_blank" rel="noopener">Группа ВКонтакте</a></div>
-    <p class="foot__s">Сайт-макет. Фото принадлежат кондитеру.</p>
+    <div class="foot__s"><p>Сайт-макет. Фото принадлежат кондитеру.</p><button id="master-open" type="button">Вход для мастера</button></div>
   </div>
 </footer>
 
@@ -278,6 +278,14 @@
   <p class="lb__cap" id="lbCap"></p>
 </dialog>
 
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
+<dialog id="master" aria-labelledby="master-title">
+  <button type="button" class="master-close" aria-label="Закрыть">×</button>
+  <h2 id="master-title">Вход для мастера</h2>
+  <form id="master-login"><label>Пароль<input required type="password" autocomplete="current-password"></label><button class="btn btn--jam">Войти</button></form>
+  <form id="master-edit" hidden><div id="master-fields"></div><button class="btn btn--jam">Сохранить на сайте</button></form>
+  <p id="master-status" role="status"></p>
+</dialog>
+<script src="master.js"></script>
 </body>
 </html>

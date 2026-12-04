@@ -315,7 +315,7 @@ p{margin:0 0 1em}
 .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 52%,rgba(255,255,255,.35) 56%,transparent 66%);pointer-events:none}
 .hero__in{display:grid;grid-template-columns:1.05fr 1fr;gap:40px;align-items:center;padding:56px 0 70px;position:relative;z-index:1}
 .hero__who{margin:0 0 6px;font-size:30px;color:var(--jam)}
-.hero h1{font-size:clamp(46px,6.1vw,82px);letter-spacing:-.01em;margin-bottom:22px}
+.hero h1{font-size:clamp(39px,4.3vw,64px);letter-spacing:-.01em;margin-bottom:22px}
 .hero__lead{font-size:19px;color:var(--ink2);max-width:540px}
 .hero__btns{display:flex;flex-wrap:wrap;gap:12px;margin:28px 0 34px}
 .chips{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,auto);gap:10px;justify-content:start}
@@ -333,7 +333,7 @@ p{margin:0 0 1em}
 
 /* perks */
 .perks{background:var(--linen);border-bottom:1px solid rgba(71,37,46,.08)}
-.perks__in{display:grid;grid-template-columns:repeat(4,1fr);gap:26px;padding:34px 0}
+.perks__in{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;padding:34px 0}
 .perk{display:flex;gap:14px;align-items:flex-start}
 .perk svg{width:44px;height:44px;flex:none;color:var(--jam);background:#fff;border-radius:50%;padding:9px;box-shadow:0 0 0 5px var(--sage)}
 .perk b{display:block;font-size:16.5px;margin:2px 0 4px;color:var(--plum)}
@@ -580,7 +580,7 @@ dialog::backdrop{background:rgba(47,26,32,.66)}
   .nav.open{top:60px}
   html{scroll-padding-top:66px}
   .hero__who{font-size:25px}
-  .hero h1{font-size:43px}
+  .hero h1{font-size:36px}
   .hero__lead{font-size:16.5px}
   .hero__btns{margin:22px 0 24px}
   .hero__btns .btn{flex:1 1 auto;padding:14px 16px}
@@ -627,3 +627,13 @@ dialog::backdrop{background:rgba(47,26,32,.66)}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 .dlg__ph img:last-child:nth-child(2){grid-column:1/-1;aspect-ratio:4/3}
+
+.hero__photo img{object-position:center 30%}
+#master-open{background:none;color:inherit;border:0;text-decoration:underline;cursor:pointer;padding:8px 0}
+#master{width:min(530px,94vw);max-height:85dvh;border:0;border-radius:16px;padding:26px;color:var(--ink);background:#fffaf6}
+#master::backdrop{background:#21121ac9}
+#master h2{padding-right:34px;font-size:30px}
+#master label{display:grid;gap:4px;margin:12px 0;font-weight:600}
+#master input,#master textarea{font:inherit;width:100%;padding:9px;border:1px solid #ad989e;border-radius:6px;resize:vertical}
+#master-status{margin:12px 0 0}
+.master-close{position:absolute;right:12px;top:8px;cursor:pointer;font-size:28px;background:transparent;border:0}
