@@ -18,6 +18,7 @@
   }
   addCopy('name','Подпись на главной','.hero__who span');
   addCopy('headline','Заголовок','.hero h1');
+  addCopy('guide','Фраза про мир сладостей','.hero__guide');
   addCopy('intro','О кондитере на главной','.hero__lead');
   addCopy('experience','Стаж — год','.chips li:last-child b');
   addCopy('experience-caption','Стаж — подпись','.chips li:last-child span');
