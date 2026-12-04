@@ -31,7 +31,7 @@
     try {localStorage.setItem(cacheKey, JSON.stringify(state));} catch {}
   }
   try {apply(JSON.parse(localStorage.getItem(cacheKey)));} catch {}
-  fetch(endpoint,{cache:'no-store'}).then(r => r.json()).then(apply).catch(()=>{});
+  fetch('site-content.json?v='+Math.floor(Date.now()/60000),{cache:'no-store'}).then(r => r.json()).then(apply).catch(()=>{});
   function showEditor() {
     grid.replaceChildren();
     for (const f of fields) {
@@ -49,7 +49,7 @@
     token = ''; editor.hidden = true; login.hidden = false;
     document.querySelector('#master-title').textContent = 'Вход для мастера';
   }
-  const errors = {password:'Проверьте пароль.',locked:'Попробуйте через 15 минут.',session:'Войдите ещё раз.',size:'Сократите текст.',conflict:'Сайт уже изменился. Откройте редактор заново.',busy:'Попробуйте ещё раз.'};
+  const errors = {github_access:'Сохранение в GitHub временно недоступно.',password:'Проверьте пароль.',locked:'Попробуйте через 15 минут.',session:'Войдите ещё раз.',size:'Сократите текст.',conflict:'Сайт уже изменился. Откройте редактор заново.',busy:'Попробуйте ещё раз.'};
   async function submit(event) {
     event.preventDefault();
     if (busy) return;
@@ -73,7 +73,7 @@
       apply(result.state);
       editor.dataset.revision = result.state.revision;
       if (signingIn) { token = result.token; login.reset(); showEditor(); }
-      status.textContent = signingIn ? '' : 'Сохранено. Изменения видны посетителям.';
+      status.textContent = signingIn ? '' : 'Сохранено. Сайт обновится после публикации GitHub Pages.';
     } catch (e) {status.textContent = Object.values(errors).includes(e.message) ? e.message : 'Не удалось связаться с сайтом. Попробуйте ещё раз.';}
     finally {busy = false; button.disabled = false;}
   }
