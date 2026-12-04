@@ -27,7 +27,6 @@
   addCopy('term','Срок заказа','.chips li:nth-child(3) b');
   addSeries('chip','Подпись показателя','.chips li:not(:last-child) span');
   addSeries('perk','Преимущество','.perk b');
-  addSeries('perk-text','Описание преимущества','.perk p');
 
   section = 'Разделы сайта';
   document.querySelectorAll('main section[id] h2').forEach(node => {
