@@ -19,11 +19,25 @@ $("#cat").innerHTML = CAT.map((c, i) => `<button class="card" type="button" data
 const dlg = $("#dlg"); let cur = null;
 $("#cat").addEventListener("click", e => {
   const b = e.target.closest(".card"); if (!b) return; cur = CAT[+b.dataset.i];
-  $("#dlgPh").innerHTML = cur.ph.map(p => `<img src="img/${p}.jpg" alt="${cur.t}">`).join("");
-  $("#dlgT").textContent = cur.t; $("#dlgP").textContent = cur.p; $("#dlgD").textContent = cur.d;
-  $("#dlgL").innerHTML = cur.l.map(x => `<li>${x}</li>`).join("");
+  renderProduct(cur);
   dlg.showModal();
 });
+function renderProduct(product) {
+  $("#dlgPh").replaceChildren(...product.ph.map(photo => {
+    const image = document.createElement("img");
+    image.src = "img/" + photo + ".jpg";
+    image.alt = product.t;
+    return image;
+  }));
+  $("#dlgT").textContent = product.t;
+  $("#dlgP").textContent = product.p;
+  $("#dlgD").textContent = product.d;
+  $("#dlgL").replaceChildren(...product.l.map(text => {
+    const line = document.createElement("li");
+    line.textContent = text;
+    return line;
+  }));
+}
 $("#dlgGo").addEventListener("click", () => { dlg.close(); setWhat(cur.t); location.hash = "order"; });
 $$("dialog").forEach(d => { d.querySelector(".dlg__x").addEventListener("click", () => d.close()); d.addEventListener("click", e => { if (e.target === d) d.close(); }); });
 

@@ -637,3 +637,6 @@ dialog::backdrop{background:rgba(47,26,32,.66)}
 #master input,#master textarea{font:inherit;width:100%;padding:9px;border:1px solid #ad989e;border-radius:6px;resize:vertical}
 #master-status{margin:12px 0 0}
 .master-close{position:absolute;right:12px;top:8px;cursor:pointer;font-size:28px;background:transparent;border:0}
+
+#master-fields details{padding:10px 0;border-bottom:1px solid #d6c6bd}
+#master-fields summary{font-weight:700;cursor:pointer}
