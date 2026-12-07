@@ -196,7 +196,7 @@ function syncOrderOptions() {
 }
 syncOrderOptions();
 function setWhat(t) { what.value = t; }
-const LEAD_URL = "https://script.google.com/macros/s/AKfycby3_mdaCfx-Kv0MWD1RiwXnmTO47GtAS9zrH0WZsPcyeEGYHIRrXQjAU_EtMCfIypOW/exec";
+const LEAD_URL = "https://script.google.com/macros/s/AKfycbzpfOLcdyY-uodUyfm1l5TLb14BmL5gcxdNSqJlL11HoOeqvPssruhsdXwWMPtqodo6WA/exec";
 const form = $("#form"), sent = $("#sent"), failed = $("#failed"), sendBtn = form.querySelector('[type="submit"]');
 form.addEventListener("input", e => { if (e.target.setCustomValidity) e.target.setCustomValidity(""); sent.hidden = failed.hidden = true; });
 form.addEventListener("submit", async e => {
