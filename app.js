@@ -206,12 +206,13 @@ form.addEventListener("submit", async e => {
   if (!/^(?:[78]\d{10}|\d{10})$/.test(f.phone.value.replace(/\D/g, ""))) f.phone.setCustomValidity("Проверьте номер телефона.");
   if (!form.reportValidity()) return;
   const comment = f.comment.value.trim().replace(/\s*\n\s*/g, "; ");
-  const details = ["Макет jem-bylochka", "что: " + f.what.value, f.when.value.trim() && "когда: " + f.when.value.trim(), f.weight.value.trim() && "вес: " + f.weight.value.trim(), "начинка: " + f.filling.value, "связь: " + f.contact.value, comment].filter(Boolean).join(", ");
+  const details = ["Сайт джембулочка.рф", "что: " + f.what.value, f.when.value.trim() && "когда: " + f.when.value.trim(), f.weight.value.trim() && "вес: " + f.weight.value.trim(), "начинка: " + f.filling.value, "связь: " + f.contact.value, comment].filter(Boolean).join(", ");
   const payload = {site: location.hostname, name: f.name.value.trim(), phone: f.phone.value.trim(), details, comment, website: f.website.value};
   sendBtn.disabled = true; sendBtn.textContent = "Отправляем…"; sent.hidden = failed.hidden = true;
   try {
     const r = await fetch(LEAD_URL, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(payload), signal: AbortSignal.timeout(20000)});
     if (!r.ok || (await r.json()).ok !== true) throw new Error("lead");
+    if (!payload.website) window.ym?.(114933702, "reachGoal", "lead");
     form.reset(); sent.hidden = false;
   } catch { failed.hidden = false; }
   finally { sendBtn.textContent = "Отправить заявку"; sendBtn.disabled = false; }
@@ -221,3 +222,9 @@ form.addEventListener("submit", async e => {
 const fab = $(".fab");
 const fabTick = () => { const o = $("#order").getBoundingClientRect(); fab.classList.toggle("show", scrollY > 900 && o.top > innerHeight * .6); };
 addEventListener("scroll", fabTick, {passive: true}); fabTick();
+
+/* ---------- contact clicks ---------- */
+document.addEventListener("click", e => {
+  const a = e.target.closest?.('a[href^="tel:"], a[href*="vk.me/"], a[href*="t.me/"], a[href*="wa.me/"], a[href*="max.ru/"]');
+  if (a) window.ym?.(114933702, "reachGoal", "contact");
+});
